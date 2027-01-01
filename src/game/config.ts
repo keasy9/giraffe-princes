@@ -1,7 +1,7 @@
 export const GameConfig = {
-    width: 960,
-    height: 360,
-    groundY: 300,
+    minWidth: 360,
+    maxWidth: 1024,
+    designWidth: 1024,
     groundHeight: 60,
     dinoX: 140,
     baseSpeed: 260,

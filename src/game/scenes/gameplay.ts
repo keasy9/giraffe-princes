@@ -9,6 +9,8 @@ import {Cloud} from '../entities/Cloud';
 import type {Obstacle} from '../entities/Obstacle';
 import {gameState, registerStartHandler, submitScore} from '../state';
 import type {GamePhase} from '../state';
+import {applyViewport} from '../viewport';
+import type {ViewportMetrics} from '../viewport';
 
 export class Gameplay extends Scene {
     private phase: GamePhase = 'ready';
@@ -22,40 +24,92 @@ export class Gameplay extends Scene {
     private distance = 0;
     private speed = GameConfig.baseSpeed;
     private lastScore = 0;
-    private readonly spawnX = GameConfig.width + 70;
+    private currentGroundY = 0;
     private unregisterStart: (() => void) | null = null;
     private pointerSubscription: Subscription | null = null;
+    private resizeSubscription: Subscription | null = null;
+
+    private readonly handleScreenResize = () => {
+        this.applyViewportMetrics(applyViewport(this.engine));
+    };
 
     onInitialize(engine: Engine) {
-        this.ground = new Ground();
+        const metrics = applyViewport(engine);
+        this.currentGroundY = metrics.groundY;
+
+        this.ground = new Ground(
+            metrics.width,
+            metrics.groundY,
+            Math.max(GameConfig.groundHeight, metrics.height - metrics.groundY),
+        );
         this.add(this.ground);
 
         for (let i = 0; i < 5; i++) {
             const cloud = new Cloud(
-                100 + Math.random() * (GameConfig.width - 100),
-                40 + Math.random() * 120,
+                100 + Math.random() * Math.max(100, metrics.width - 100),
+                metrics.groundY * (0.15 + Math.random() * 0.45),
                 0.7 + Math.random() * 0.8,
             );
+            cloud.resize(metrics.width, metrics.groundY);
             this.clouds.push(cloud);
             this.add(cloud);
         }
 
-        this.dino = new Player(GameConfig.dinoX, GameConfig.groundY);
+        this.dino = new Player(GameConfig.dinoX, metrics.groundY);
         this.dino.on('collisionstart', () => this.handleHit());
         this.add(this.dino);
 
         this.unregisterStart = registerStartHandler(() => this.startGame());
         this.pointerSubscription = engine.input.pointers.primary.on('down', () => this.handlePointer());
+        this.resizeSubscription = engine.screen.events.on('resize', this.handleScreenResize);
+        this.updateCamera();
 
         this.phase = 'ready';
         gameState.phase = 'ready';
     }
 
     onDeactivate() {
+        this.resizeSubscription?.close();
+        this.resizeSubscription = null;
         this.unregisterStart?.();
         this.unregisterStart = null;
         this.pointerSubscription?.close();
         this.pointerSubscription = null;
+    }
+
+    private get groundY(): number {
+        return this.currentGroundY;
+    }
+
+    private get spawnX(): number {
+        return this.engine.drawWidth + 70;
+    }
+
+    private updateCamera() {
+        const camera = this.camera;
+        camera.zoom = camera.zoom;
+        camera.pos.setTo(this.engine.halfDrawWidth, this.engine.halfDrawHeight);
+        camera.updateTransform(camera.pos);
+    }
+
+    private applyViewportMetrics(metrics: ViewportMetrics) {
+        this.updateCamera();
+        const deltaY = metrics.groundY - this.currentGroundY;
+        this.currentGroundY = metrics.groundY;
+
+        this.ground.resize(
+            metrics.width,
+            metrics.groundY,
+            Math.max(GameConfig.groundHeight, metrics.height - metrics.groundY),
+        );
+        this.dino.setGroundY(metrics.groundY);
+
+        for (const obstacle of this.obstacles) {
+            obstacle.pos.y += deltaY;
+        }
+        for (const cloud of this.clouds) {
+            cloud.resize(metrics.width, metrics.groundY);
+        }
     }
 
     onPreUpdate(engine: Engine, elapsed: number) {
@@ -189,14 +243,14 @@ export class Gameplay extends Scene {
         if (isBird) {
             const low = Math.random() < 0.4;
             const y = low
-                ? GameConfig.groundY - 26
-                : GameConfig.groundY - 110;
+                ? this.groundY - 26
+                : this.groundY - 110;
             const bird = new Eagle(this.spawnX, y);
             bird.updateSpeed(this.speed);
             this.obstacles.push(bird);
             this.add(bird);
         } else {
-            const cactus = new Bush(this.spawnX);
+            const cactus = new Bush(this.spawnX, this.groundY);
             cactus.updateSpeed(this.speed);
             this.obstacles.push(cactus);
             this.add(cactus);

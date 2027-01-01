@@ -1,9 +1,9 @@
 import {Actor, CollisionType, Engine, vec} from 'excalibur';
 import {Colors} from '../resources/colors';
-import {GameConfig} from '../config';
 
 export class Cloud extends Actor {
     private speed = 18;
+    private skyHeight = 0;
 
     constructor(x: number, y: number, scale: number) {
         super({
@@ -25,11 +25,22 @@ export class Cloud extends Actor {
         this.addChild(puff);
     }
 
-    onPreUpdate(_engine: Engine, elapsed: number) {
+    resize(width: number, skyHeight: number) {
+        if (this.skyHeight > 0) {
+            this.pos.y *= skyHeight / this.skyHeight;
+        }
+        this.skyHeight = skyHeight;
+        if (this.pos.x > width + 80) {
+            this.pos.x = width + 80;
+        }
+    }
+
+    onPreUpdate(engine: Engine, elapsed: number) {
         const dt = elapsed / 1000;
+        const width = engine.drawWidth;
         this.pos.x -= this.speed * dt;
         if (this.pos.x < -80) {
-            this.pos.x = GameConfig.width + 80;
+            this.pos.x = width + 80;
         }
     }
 }

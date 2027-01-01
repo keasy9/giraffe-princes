@@ -1,16 +1,14 @@
-import {Actor, CollisionStartEvent, CollisionType, Engine, Sprite, toRadians, vec} from 'excalibur';
+import {Actor, CollisionType, Engine, Sprite, toRadians, vec} from 'excalibur';
 import {GameConfig} from '../config';
 import {Sprites} from '../resources/sprites.ts';
 import {CollisionGroups} from '../resources/collision-groups.ts';
 
 const NORMAL_HEIGHT = 100;
 const NORMAL_WIDTH = 1122 / 1280 * NORMAL_HEIGHT;
-const DUCK_WIDTH = NORMAL_WIDTH + 10;
-const DUCK_HEIGHT = 80;
 
 export class Player extends Actor {
 
-    private readonly groundY: number;
+    private groundY: number;
     private readonly startX: number;
     private velocityY = 0;
     private grounded = true;
@@ -89,6 +87,12 @@ export class Player extends Actor {
 
     get isGrounded(): boolean {
         return this.grounded;
+    }
+
+    setGroundY(groundY: number) {
+        const delta = groundY - this.groundY;
+        this.groundY = groundY;
+        this.pos.y += delta;
     }
 
     reset() {

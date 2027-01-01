@@ -1,4 +1,4 @@
-import {Animation, Sprite, SpriteSheet, vec} from 'excalibur';
+import {Animation, Sprite, vec} from 'excalibur';
 import {Obstacle} from './Obstacle';
 import {Sprites} from '../resources/sprites.ts';
 
