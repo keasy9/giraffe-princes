@@ -29,6 +29,8 @@ export const gameState = reactive({
 });
 
 let startHandler: (() => void) | null = null;
+let jumpHandler: (() => void) | null = null;
+let duckHandler: ((down: boolean) => void) | null = null;
 
 export function registerStartHandler(handler: () => void): () => void {
     startHandler = handler;
@@ -41,6 +43,32 @@ export function registerStartHandler(handler: () => void): () => void {
 
 export function requestStart() {
     startHandler?.();
+}
+
+export function registerJumpHandler(handler: () => void): () => void {
+    jumpHandler = handler;
+    return () => {
+        if (jumpHandler === handler) {
+            jumpHandler = null;
+        }
+    };
+}
+
+export function requestJump() {
+    jumpHandler?.();
+}
+
+export function registerDuckHandler(handler: (down: boolean) => void): () => void {
+    duckHandler = handler;
+    return () => {
+        if (duckHandler === handler) {
+            duckHandler = null;
+        }
+    };
+}
+
+export function setDuckPressed(down: boolean) {
+    duckHandler?.(down);
 }
 
 export function submitScore(score: number) {

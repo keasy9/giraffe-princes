@@ -5,6 +5,30 @@
             <span>SCORE {{ formatScore(gameState.score) }}</span>
         </div>
 
+        <div v-if="gameState.phase !== 'loading'" class="touch-controls">
+            <button
+                type="button"
+                class="touch-btn touch-btn--duck"
+                aria-label="Пригнуться"
+                @pointerdown.prevent.stop="duckDown"
+                @pointerup.prevent.stop="duckUp"
+                @pointercancel.prevent.stop="duckUp"
+                @lostpointercapture="duckUp"
+                @contextmenu.prevent
+            >
+                ↓
+            </button>
+            <button
+                type="button"
+                class="touch-btn touch-btn--jump"
+                aria-label="Прыжок"
+                @pointerdown.prevent.stop="jumpDown"
+                @contextmenu.prevent
+            >
+                ↑
+            </button>
+        </div>
+
         <div v-if="gameState.phase !== 'playing' && gameState.phase !== 'loading'" class="overlay">
             <div class="panel">
                 <template v-if="gameState.phase === 'ready'">
@@ -26,7 +50,7 @@
 </template>
 
 <script setup lang="ts">
-    import {gameState, requestStart} from '../game/state';
+    import {gameState, requestJump, requestStart, setDuckPressed} from '../game/state';
 
     function formatScore(value: number): string {
         return value.toString().padStart(5, '0');
@@ -35,6 +59,20 @@
 
     function start() {
         requestStart();
+    }
+
+    function jumpDown() {
+        requestJump();
+    }
+
+    function duckDown(event: PointerEvent) {
+        const target = event.currentTarget as HTMLElement;
+        target.setPointerCapture?.(event.pointerId);
+        setDuckPressed(true);
+    }
+
+    function duckUp() {
+        setDuckPressed(false);
     }
 </script>
 
@@ -127,5 +165,57 @@
 
     button:active {
         transform: translateY(1px);
+    }
+
+    .touch-controls {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        display: none;
+        align-items: flex-end;
+        justify-content: space-between;
+        padding: 16px clamp(16px, 4vw, 32px) calc(16px + env(safe-area-inset-bottom));
+        pointer-events: none;
+    }
+
+    .touch-btn {
+        pointer-events: auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 74px;
+        height: 74px;
+        margin: 0;
+        padding: 0;
+        font-family: inherit;
+        font-size: 30px;
+        font-weight: 700;
+        line-height: 1;
+        color: #2f5a3d;
+        background: rgba(255, 255, 255, 0.55);
+        border: 2px solid rgba(47, 90, 61, 0.45);
+        border-radius: 50%;
+        box-shadow: 0 6px 18px rgba(60, 70, 60, 0.18);
+        cursor: pointer;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .touch-btn:hover {
+        background: rgba(255, 255, 255, 0.55);
+    }
+
+    .touch-btn:active {
+        transform: scale(0.94);
+        background: rgba(255, 255, 255, 0.78);
+    }
+
+    @media (any-pointer: coarse) {
+        .touch-controls {
+            display: flex;
+        }
     }
 </style>

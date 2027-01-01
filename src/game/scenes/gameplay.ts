@@ -7,7 +7,7 @@ import {Eagle} from '../entities/Eagle';
 import {Ground} from '../entities/Ground';
 import {Cloud} from '../entities/Cloud';
 import type {Obstacle} from '../entities/Obstacle';
-import {gameState, registerStartHandler, submitScore} from '../state';
+import {gameState, registerDuckHandler, registerJumpHandler, registerStartHandler, submitScore} from '../state';
 import type {GamePhase} from '../state';
 import {applyViewport} from '../viewport';
 import type {ViewportMetrics} from '../viewport';
@@ -25,7 +25,10 @@ export class Gameplay extends Scene {
     private speed = GameConfig.baseSpeed;
     private lastScore = 0;
     private currentGroundY = 0;
+    private touchDuckHeld = false;
     private unregisterStart: (() => void) | null = null;
+    private unregisterJump: (() => void) | null = null;
+    private unregisterDuck: (() => void) | null = null;
     private pointerSubscription: Subscription | null = null;
     private resizeSubscription: Subscription | null = null;
 
@@ -60,6 +63,10 @@ export class Gameplay extends Scene {
         this.add(this.dino);
 
         this.unregisterStart = registerStartHandler(() => this.startGame());
+        this.unregisterJump = registerJumpHandler(() => this.handleJumpRequest());
+        this.unregisterDuck = registerDuckHandler((down) => {
+            this.touchDuckHeld = down;
+        });
         this.pointerSubscription = engine.input.pointers.primary.on('down', () => this.handlePointer());
         this.resizeSubscription = engine.screen.events.on('resize', this.handleScreenResize);
         this.updateCamera();
@@ -73,6 +80,10 @@ export class Gameplay extends Scene {
         this.resizeSubscription = null;
         this.unregisterStart?.();
         this.unregisterStart = null;
+        this.unregisterJump?.();
+        this.unregisterJump = null;
+        this.unregisterDuck?.();
+        this.unregisterDuck = null;
         this.pointerSubscription?.close();
         this.pointerSubscription = null;
     }
@@ -158,7 +169,7 @@ export class Gameplay extends Scene {
             || keyboard.wasPressed(Keys.ArrowUp)
             || keyboard.wasPressed(Keys.W);
         const confirmPressed = jumpPressed || keyboard.wasPressed(Keys.Enter);
-        const duckHeld = keyboard.isHeld(Keys.ArrowDown) || keyboard.isHeld(Keys.S);
+        const duckHeld = keyboard.isHeld(Keys.ArrowDown) || keyboard.isHeld(Keys.S) || this.touchDuckHeld;
 
         if (this.phase === 'ready') {
             if (confirmPressed) {
@@ -180,7 +191,7 @@ export class Gameplay extends Scene {
         this.dino.setDucking(duckHeld);
     }
 
-    private handlePointer() {
+    private handleJumpRequest() {
         if (this.phase === 'ready') {
             this.startGame();
         } else if (this.phase === 'playing') {
@@ -188,6 +199,10 @@ export class Gameplay extends Scene {
         } else if (this.phase === 'gameover' && this.gameOverCooldown <= 0) {
             this.startGame();
         }
+    }
+
+    private handlePointer() {
+        this.handleJumpRequest();
     }
 
     private startGame() {
@@ -211,6 +226,7 @@ export class Gameplay extends Scene {
         this.spawnTimer = 900;
         this.gameOverCooldown = 0;
 
+        this.touchDuckHeld = false;
         gameState.phase = 'playing';
         gameState.score = 0;
         gameState.newRecord = false;
