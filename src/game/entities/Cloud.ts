@@ -1,4 +1,4 @@
-import {Actor, CollisionType, Engine, vec} from 'excalibur';
+import {Actor, Circle, CollisionType, Engine, GraphicsGroup, Random, randomIntInRange, vec} from 'excalibur';
 import {Colors} from '../resources/colors';
 
 export class Cloud extends Actor {
@@ -6,23 +6,56 @@ export class Cloud extends Actor {
     private skyHeight = 0;
 
     constructor(x: number, y: number, scale: number) {
+        const puffs = [
+            {
+                graphic: new Circle({
+                    color: Colors.cloud,
+                    radius: 16 * scale,
+                }),
+                offset: vec(-8 * scale, -10 * scale),
+            },
+            {
+                graphic: new Circle({
+                    color: Colors.cloud,
+                    radius: 16 * scale,
+                }),
+                offset: vec(4 * scale, 20 * scale),
+            },
+            {
+                graphic: new Circle({
+                    color: Colors.cloud,
+                    radius: 16 * scale,
+                }),
+                offset: vec(4 * scale, -10 * scale),
+            },
+            {
+                graphic: new Circle({
+                    color: Colors.cloud,
+                    radius: 16 * scale,
+                }),
+                offset: vec(-8 * scale, 20 * scale),
+            }
+        ];
+
+        const graphic = new GraphicsGroup({
+            members: [
+                {
+                    graphic: new Circle({
+                        color: Colors.cloud,
+                        radius: 20 * scale,
+                    }),
+                    offset: vec(0, 0),
+                },
+                ...[...new Set([randomIntInRange(0, puffs.length - 1), randomIntInRange(0, puffs.length - 1)])].map(i => puffs[i]),
+            ]
+        })
+
         super({
             pos: vec(x, y),
-            width: Math.round(64 * scale),
-            height: Math.round(20 * scale),
-            color: Colors.cloud,
+            scale: vec(4, 1),
             collisionType: CollisionType.PreventCollision,
+            graphic: graphic,
         });
-
-        const puff = new Actor({
-            x: -8 * scale,
-            y: -10 * scale,
-            width: Math.round(34 * scale),
-            height: Math.round(16 * scale),
-            color: Colors.cloud,
-            collisionType: CollisionType.PreventCollision,
-        });
-        this.addChild(puff);
     }
 
     resize(width: number, skyHeight: number) {
